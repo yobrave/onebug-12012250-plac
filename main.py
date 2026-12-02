@@ -1,43 +1,22 @@
-"""Museum placard stager for the Placard from 3026 bounty."""
 import json
 import os
+from pathlib import Path
 
-WALL_LIMIT = 280
+CAP = 280
 
+def load_card():
+    folder = Path(__file__).resolve().parent
+    data = (folder / "entry.txt").read_text(encoding="utf-8")
+    return " ".join(data.split())
 
-class Placard:
-    def __init__(self):
-        self.src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
+def save_card(card):
+    spot = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    spot.mkdir(parents=True, exist_ok=True)
+    (spot / "entry.txt").write_text(card + "\n", encoding="utf-8")
 
-    def load(self):
-        with open(self.src, "rb") as fh:
-            return fh.read()
-
-    def verify(self, raw):
-        card = raw.decode("utf-8").strip()
-        if not card:
-            raise SystemExit("empty wall card")
-        if len(card) > WALL_LIMIT:
-            raise SystemExit("wall card over limit: %d" % len(card))
-        return card
-
-    def describe(self, card):
-        return {"first_word": card.split(" ", 1)[0], "word_total": len(card.split())}
-
-    def ship(self, card):
-        out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-        os.makedirs(out_dir, exist_ok=True)
-        with open(os.path.join(out_dir, "entry.txt"), "wb") as fh:
-            fh.write(card.encode("utf-8"))
-        return out_dir
-
-
-def main():
-    p = Placard()
-    card = p.verify(p.load())
-    where = p.ship(card)
-    print(json.dumps({"card_chars": len(card), "ceiling": WALL_LIMIT, "staged_in": where,
-                      "label": p.describe(card)}))
-
-
-main()
+card = load_card()
+n = len(card)
+if n < 1 or n > CAP:
+    raise SystemExit("wall card rejected at %d chars" % n)
+save_card(card)
+print(json.dumps({"card_ok": True, "n": n, "max": CAP, "wing": "plac-r2-1202"}))
